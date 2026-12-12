@@ -937,6 +937,13 @@
   };
   let pensionSel = "", pensionOther = false;   // 손님이 고른 펜션 / '목록에 없음'
   const pensionList = () => SETTINGS.pensions || [];
+  // ===== 배달 구역 (방향·지역) : 영수증/주문서 맨 위 표시용 =====
+  // 서버 설정에 지역이 아직 없을 때 쓰는 기본값. 관리자 [📍 지역]·[🏨 펜션]에서 고치면 서버 설정이 우선해요.
+  const ZONES_DEFAULT = [["제령리","◀"],["꽃넘이","◀"],["백둔리","◀"],["도대리","◀"],["멱골","▶"],["화악리","▶"],["이곡리","▼"],["근거리","●"]];
+  const PEN_ZONE_DEFAULT = {"204 키즈 펜션":"멱골","가인 키즈 펜션":"제령리","가평글램하바나풀빌라펜션":"백둔리","가평여행 펜션":"화악리","강변마루 펜션":"이곡리","계곡휴 펜션":"백둔리","곰사냥을 떠나자 펜션":"백둔리","구름계곡 캠핑장&펜션":"근거리","그하루 애견 펜션":"화악리","까르르 키즈 펜션":"이곡리","꼬망 키즈 풀빌라":"근거리","꽃가람 펜션":"근거리","끌레르 펜션":"백둔리","나비잠 펜션":"멱골","너를그리다 펜션":"백둔리","넘버나인 펜션":"백둔리","노스토스 펜션":"도대리","눈깔사탕 펜션":"근거리","니노 키즈 펜션":"제령리","더힐 펜션":"멱골","도그더버디 애견 펜션":"화악리","도토리 펜션":"백둔리","듀얼스테이포레 펜션":"제령리","또바기 스파 글램핑":"멱골","뚜르 키즈 풀빌라 펜션":"백둔리","로렌시아 키즈 펜션":"백둔리","로로포레 펜션":"화악리","루아 풀빌라 펜션":"근거리","루안 펜션":"백둔리","루체른 펜션":"꽃넘이","루키엘 키즈 펜션":"화악리","르벨라 커플 펜션":"제령리","마레 펜션":"이곡리","멍스테이 애견 펜션":"제령리","메이드 펜션":"멱골","모모 글램핑":"제령리","무지개 글램핑&펜션":"꽃넘이","뮤위즈 풀빌라 펜션":"멱골","미라몬티 풀빌라 펜션":"제령리","민트322 펜션":"멱골","반딧불 펜션":"화악리","밤골계곡 펜션":"멱골","백허그 캠핑장":"백둔리","밸리러브 펜션":"근거리","별다리 글램핑":"꽃넘이","별비치 워터파크":"멱골","별을 품다 펜션":"제령리","별헤는밤 펜션":"멱골","보니애 키즈 풀빌라 펜션":"멱골","빌라지아 펜션":"멱골","사랑그리기 펜션":"제령리","셀린 펜션":"백둔리","소베라노 펜션":"백둔리","소법리푸른밤 펜션":"화악리","솔하성월 풀빌라 펜션":"백둔리","숲속의정원 글램핑&펜션":"근거리","슈가 글램핑&펜션":"제령리","스카이캐슬 펜션":"근거리","스테이 와와 펜션":"제령리","스테이 키즈 풀빌라 펜션":"멱골","아나힐즈 펜션":"제령리","아띠랑스 펜션":"멱골","아이섬 글램핑":"꽃넘이","아이엠101 펜션":"백둔리","아이캐슬 풀빌라 키즈 펜션":"백둔리","아인 글램핑":"근거리","코쿤 아일랜드 펜션":"백둔리","어린왕자의나무별 펜션":"멱골","에이스 펜션":"멱골","에코힐링 키즈 풀빌라 펜션":"근거리","연인산 온천 리조트":"백둔리","열두달 펜션":"멱골","열호당 펜션":"이곡리","오드아이 키즈 풀빌라 펜션":"멱골","오롯하다 글램핑":"제령리","오샤 캠핑장":"화악리","오쿨리 펜션":"멱골","오하 펜션":"멱골","옥 펜션":"제령리","온더힐 펜션":"멱골","옹기종기 펜션":"근거리","용당스테이 펜션":"멱골","일루 글램핑 스파":"멱골","일마레 펜션":"제령리","일상탈출 펜션":"근거리","자니 애견 펜션":"백둔리","자연속공간 펜션":"근거리","자연속에둥지 펜션":"화악리","장사바위 계곡":"백둔리","중바위 캠핑장":"근거리","지아 펜션":"멱골","지희네 펜션":"제령리","지금여기 펜션":"제령리","채송화 하우스":"제령리","춘향이와 방자 펜션":"멱골","캐스트라 글램핑":"멱골","캠핑포유 캠핑장&펜션":"멱골","코나 펜션":"멱골","쿨 펜션":"근거리","코지 키즈 펜션":"백둔리","통통 키즈 풀빌라 펜션":"백둔리","파인넛 펜션":"멱골","팡팡 독채 펜션":"멱골","퍼니멍멍갤러시하우스 펜션":"도대리","포시즌밸리 애견 펜션":"백둔리","포인 풀빌라 펜션":"화악리","푸른계곡 펜션":"백둔리","풀방 펜션":"멱골","프라도 캠핑장&펜션":"근거리","프랜치캣 풀빌라 펜션":"근거리","플레이38 펜션":"제령리","하늘다리 애견 동반 펜션":"백둔리","하늘숲 스파 펜션":"멱골","하름 펜션":"백둔리","항아리바위 계곡":"백둔리","헤테로토피아 펜션":"멱골","화랑 캠핑장":"근거리"};
+  const zonesList = () => (SETTINGS.zones && SETTINGS.zones.length ? SETTINGS.zones : ZONES_DEFAULT.map(([r, d]) => ({ r, d })));
+  const penZone = p => (p ? (p.z != null ? p.z : (PEN_ZONE_DEFAULT[p.n] || "")) : "");
+  const zoneInfo = name => { const z = penZone(pensionList().find(x => x.n === name)); const zz = zonesList().find(x => x.r === z); return { zone: z, dir: zz ? zz.d : "" }; };
   const baseFee = () => {                     // 펜션 목록이 있으면 펜션별 배달비, 없으면 기존 공통 배달비
     const ps = pensionList();
     if (ps.length) { const f = ps.find(x => x.n === pensionSel); return f && f.f != null ? toNumber(f.f) : null; }
@@ -1346,7 +1353,7 @@
     const fee = feeOf(total);
     return {
       id: orderId || (orderId = "o" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), no: getOrderNo(),
-      t: Date.now(), place, pension: pensionSel || "", phone: $("memoInput").value.trim(),
+      t: Date.now(), place, pension: pensionSel || "", ...(pensionSel ? zoneInfo(pensionSel) : { zone: "", dir: "" }), phone: $("memoInput").value.trim(),
       items, tobacco: "", pay: payVal(), req: $("reqInput").value.trim(), sum: total, disc: Math.max(0, rawTotal - total),
       fee: fee === null ? null : fee, final: fee === null ? null : total + fee
     };
@@ -1477,7 +1484,7 @@
     const note = API_URL
       ? (svStatus || (serverEmpty ? "서버가 비어 있어요 → ☁️ 서버 저장을 눌러 현재 품목을 올려 주세요" : "☁️ 서버 연결됨 — 수정하면 손님 화면에 바로 반영돼요"))
       : (hasLocalEdits ? "● 이 기기에만 저장됨 → 💾 파일 저장 후 호스팅 교체 필요" : "서버 미연결 — ⚙ 설정에 서버 주소를 넣으면 바로 반영돼요");
-    bar.innerHTML = `<b>🔧 관리자</b><button data-a="add">＋ 품목</button><button data-a="cats">🗂 분류</button><button data-a="pensions">🏨 펜션</button><button data-a="settings">⚙ 설정</button>` +
+    bar.innerHTML = `<b>🔧 관리자</b><button data-a="add">＋ 품목</button><button data-a="cats">🗂 분류</button><button data-a="pensions">🏨 펜션</button><button data-a="zones">📍 지역</button><button data-a="settings">⚙ 설정</button>` +
       (API_URL ? `<button data-a="push">☁️ 서버 저장</button>` : `<button data-a="reset">↺ 변경 취소</button>`) +
       `<button data-a="export">💾 파일</button><button data-a="exit">종료</button><span class="dirty" style="flex-basis:100%">${note}</span>`;
   }
@@ -1487,6 +1494,7 @@
     if (a === "add") openEdit(null);
     else if (a === "cats") openCats();
     else if (a === "pensions") openPensions();
+    else if (a === "zones") openZones();
     else if (a === "settings") openSettings();
     else if (a === "push") pushServer();
     else if (a === "export") exportHtml();
@@ -1820,21 +1828,49 @@
   });
 
   // ===== 펜션별 배달비 관리 (관리자) =====
+  // ===== 지역 · 방향 관리 (영수증 맨 위 ◀ ▶ ▼ ● 표시) =====
+  function openZones() {
+    let m = $("zoneAdm");
+    if (!m) { m = document.createElement("div"); m.id = "zoneAdm"; m.className = "modal-backdrop"; m.dataset.admin = ""; document.body.appendChild(m); }
+    m.innerHTML = `<div class="modal"><div class="modal-header"><h2>📍 지역 · 방향</h2><button class="close-btn" data-z="close">×</button></div>
+      <p class="guide-text" style="text-align:left;margin-bottom:8px">한 줄에 지역 하나씩 <b>지역 + 방향</b>을 적어 주세요. 방향은 <b>◀ ▶ ▼ ●</b> 중 하나예요. 펜션의 지역은 [🏨 펜션]에서 정해요. 지역을 지우거나 이름을 바꾸면 그 지역 펜션은 방향이 비어서 나와요.<br>예)<br>백둔리 ◀<br>멱골 ▶<br>근거리 ●</p>
+      <textarea class="pen-area" id="zoneText" style="min-height:200px">${esc(zonesList().map(x => x.r + "  " + x.d).join("\n"))}</textarea>
+      <button class="btn-kakao" style="background:var(--primary);color:#fff;margin-top:10px" data-z="save">저장</button></div>`;
+    m.classList.add("open");
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("#zoneAdm [data-z]"); if (!b) return;
+    if (b.dataset.z === "close") return $("zoneAdm").classList.remove("open");
+    const seen = new Map(), bad = [];
+    $("zoneText").value.split("\n").map(x => x.trim()).filter(Boolean).forEach(line => {
+      const mm = line.match(/^(.+?)[\s,:\t]+([◀▶▼●])$/);
+      if (mm) seen.set(mm[1].trim(), { r: mm[1].trim(), d: mm[2] }); else bad.push(line);
+    });
+    if (bad.length) return alert("방향을 ◀ ▶ ▼ ● 중 하나로 적어 주세요.\n\n확인할 줄:\n" + bad.slice(0, 5).join("\n"));
+    SETTINGS = { ...SETTINGS, zones: [...seen.values()] };
+    $("zoneAdm").classList.remove("open");
+    saveProducts();
+    alert(`지역 ${seen.size}개 저장`);
+  });
+
   function parsePensions(t) {
     const seen = new Map();
     t.split("\n").map(s => s.trim()).filter(Boolean).forEach(line => {
-      let n = line, f = null; const m = line.match(/^(.+?)[\s,:\t]+(무료|[\d,]+)\s*원?$/);
-      if (m) { const v = m[2] === "무료" ? 0 : parseInt(m[2].replace(/,/g, ""), 10); if (m[2] === "무료" || v === 0 || v >= 100) { n = m[1].trim(); f = v; } }
-      seen.set(n, { n, f });
+      let n = line, f = null, z = ""; const m = line.match(/^(.+?)[\s,:\t]+(무료|[\d,]+|-)\s*원?(?:[\s,:\t]+([^\s,:\t]+))?$/);
+      if (m) {
+        if (m[2] === "-") { n = m[1].trim(); f = null; z = m[3] || ""; }
+        else { const v = m[2] === "무료" ? 0 : parseInt(m[2].replace(/,/g, ""), 10); if (m[2] === "무료" || v === 0 || v >= 100) { n = m[1].trim(); f = v; z = m[3] || ""; } }
+      }
+      seen.set(n, z ? { n, f, z } : { n, f });
     });
     return [...seen.values()];
   }
   function openPensions() {
     let m = $("penAdm");
     if (!m) { m = document.createElement("div"); m.id = "penAdm"; m.className = "modal-backdrop"; m.dataset.admin = ""; document.body.appendChild(m); }
-    m.innerHTML = `<div class="modal"><div class="modal-header"><h2>🏨 펜션별 배달비</h2><button class="close-btn" data-p="close">×</button></div>
-      <p class="guide-text" style="text-align:left;margin-bottom:8px">한 줄에 펜션 하나씩 <b>이름 + 배달비</b>를 적어 주세요. 배달비를 비워 두면 "확인 후 안내", <b>0</b> 또는 <b>무료</b>는 무료 배달이에요. 목록이 비어 있으면 기존 공통 배달비(⚙ 설정)를 써요.<br>예)<br>행복펜션 3000<br>바다뷰펜션 4,000원<br>산속펜션 (배달비 비움)</p>
-      <textarea class="pen-area" id="penText">${esc(pensionList().map(x => x.n + (x.f != null ? "  " + x.f : "")).join("\n"))}</textarea>
+    m.innerHTML = `<div class="modal"><div class="modal-header"><h2>🏨 펜션별 배달비 · 지역</h2><button class="close-btn" data-p="close">×</button></div>
+      <p class="guide-text" style="text-align:left;margin-bottom:8px">한 줄에 펜션 하나씩 <b>이름 + 배달비 + 지역</b>을 적어 주세요. 지역은 [📍 지역]에 있는 이름이에요(영수증 맨 위 방향 표시용, 비워도 돼요). 배달비 자리에 <b>-</b>를 쓰면 배달비 미정이에요. 배달비를 비워 두면 "확인 후 안내", <b>0</b> 또는 <b>무료</b>는 무료 배달이에요. 목록이 비어 있으면 기존 공통 배달비(⚙ 설정)를 써요.<br>예)<br>행복펜션 3000 백둔리<br>바다뷰펜션 4,000원 멱골<br>산속펜션 - 근거리</p>
+      <textarea class="pen-area" id="penText">${esc(pensionList().map(x => { const z = penZone(x); return x.n + (x.f != null || z ? "  " + (x.f != null ? x.f : "-") : "") + (z ? "  " + z : ""); }).join("\n"))}</textarea>
       <button class="btn-kakao" style="background:var(--primary);color:#fff;margin-top:10px" data-p="save">저장</button></div>`;
     m.classList.add("open");
   }
