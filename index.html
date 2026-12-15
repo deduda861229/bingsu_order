@@ -697,7 +697,13 @@
     #productList.tile-items .opt-btn { width: 100%; }
     #productList.tile-items .qty-box { width: 100%; justify-content: space-between; }
     #productList.tile-items .soldout-tag { align-self: flex-start; }
-  </style>
+    .card-box{display:grid;gap:8px;background:#fff;border:1.5px solid var(--primary);border-radius:14px;padding:12px;margin:-2px 0 2px}
+  .card-box .cb-row{display:grid;grid-template-columns:1fr 96px;gap:8px}
+  .card-box input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;font-size:17px;letter-spacing:.5px;background:#fff}
+  .card-box input:focus{outline:2px solid var(--primary);outline-offset:0}
+  .card-box .cb-lbl{font-size:12.5px;font-weight:700;color:var(--subtext);margin:0 0 -4px 2px}
+  .card-warn{margin:0;font-size:12.5px;line-height:1.5;font-weight:600;color:#7a4b00;background:#fff4d6;border:1px solid #f1d58a;border-radius:10px;padding:8px 10px}
+</style>
 </head>
 <body>
 
@@ -759,7 +765,12 @@
       <div class="pay-opts">
         <label class="pay-opt"><input type="radio" name="payMethod" value="계좌이체"><span><b>계좌이체</b></span></label>
         <div class="acct" id="acctBox" style="display:none"></div>
-        <label class="pay-opt"><input type="radio" name="payMethod" value="카드결제"><span><b>카드결제</b><small>현장 카드단말기가 없어, 카드번호와 유효기간을 알려주시면 결제를 진행해 드리겠습니다.</small></span></label>
+        <label class="pay-opt"><input type="radio" name="payMethod" value="카드결제"><span><b>카드결제</b><small>현장 카드단말기가 없어요. 아래에 카드번호와 유효기간을 적어 주시면 결제해 드릴게요.</small></span></label>
+        <div class="card-box" id="cardBox" style="display:none">
+          <div class="cb-lbl">카드번호 · 유효기간</div>
+          <div class="cb-row"><input id="cardNum" inputmode="numeric" autocomplete="off" placeholder="카드번호 숫자만" maxlength="19"><input id="cardExp" inputmode="numeric" autocomplete="off" placeholder="MM/YY" maxlength="5"></div>
+          <p class="card-warn">⚠️ 입력하신 카드 정보는 결제 처리에만 사용되며, 어디에도 보관하지 않습니다.</p>
+        </div>
         <label class="pay-opt"><input type="radio" name="payMethod" value="만나서 현금결제"><span><b>만나서 현금결제</b></span></label>
       </div>
     </div>
@@ -1387,7 +1398,21 @@
     try { await navigator.clipboard.writeText(t); }
     catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
   }
-  function renderAcct() { ["acctBox", "acctBox2"].forEach(renderAcctBox); }
+  function renderAcct() { ["acctBox", "acctBox2"].forEach(renderAcctBox); renderCard(); }
+  // ===== 카드결제: 카드번호·유효기간 입력 (서버 임시 보관함으로만 보내고, 이 기기엔 저장하지 않음) =====
+  const cardDigits = () => $("cardNum").value.replace(/\D/g, "");
+  function renderCard() { const on = payVal() === "카드결제"; $("cardBox").style.display = on ? "grid" : "none"; }
+  function clearCard() { $("cardNum").value = ""; $("cardExp").value = ""; $("cardBox").style.display = "none"; }
+  $("cardNum").addEventListener("input", e => { const d = cardDigits().slice(0, 16); e.target.value = d.replace(/(\d{4})(?=\d)/g, "$1 "); if (d.length === 16) $("cardExp").focus(); });
+  $("cardExp").addEventListener("input", e => { let d = e.target.value.replace(/\D/g, "").slice(0, 4); if (d.length === 1 && +d > 1) d = "0" + d; e.target.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; });
+  function cardOk() {
+    if (payVal() !== "카드결제") return true;
+    const n = cardDigits(), m = $("cardExp").value.match(/^(\d{2})\/(\d{2})$/);
+    if (n.length < 14 || n.length > 16) { alert("카드번호를 정확히 적어 주세요. (14~16자리 숫자)"); $("cardNum").focus(); return false; }
+    const now = new Date(), yy = now.getFullYear() % 100, mm = now.getMonth() + 1;
+    if (!m || +m[1] < 1 || +m[1] > 12 || +m[2] < yy || (+m[2] === yy && +m[1] < mm)) { alert("유효기간을 MM/YY 로 적어 주세요. (예: 08/28)"); $("cardExp").focus(); return false; }
+    return true;
+  }
   function renderAcctBox(id) {
     const S = SETTINGS, box = $(id);
     box.style.display = S.account && payVal() === "계좌이체" ? "flex" : "none";
@@ -1411,7 +1436,7 @@
   $("reqInput").addEventListener("input", refreshPreview);
   let ordering = false, ordered = false, lastOrder = null;
   document.querySelectorAll("input[name=payMethod]").forEach(r => r.addEventListener("change", () => { refreshPreview(); renderAcct(); }));
-  const PAY_NOTE = { "계좌이체": "최종 금액을 문자로 안내해 드리면, 아래 계좌로 입금해 주세요.", "카드결제": "문자로 안내가 가면 카드번호와 유효기간을 알려 주세요. 확인 후 결제를 진행해 드려요.", "만나서 현금결제": "배달받으실 때 현금을 준비해 주세요. 최종 금액은 문자로 안내해 드려요." };
+  const PAY_NOTE = { "계좌이체": "최종 금액을 문자로 안내해 드리면, 아래 계좌로 입금해 주세요.", "카드결제": "보내주신 카드 정보로 결제해 드려요. 결제가 끝나면 카드 정보는 바로 삭제돼요.", "만나서 현금결제": "배달받으실 때 현금을 준비해 주세요. 최종 금액은 문자로 안내해 드려요." };
   function receiptDocHtml(o) {
     const d = new Date(o.t || Date.now()), when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     const its = (o.items || []).map(i => `<div class="rc-it"><span>${esc(i.n)}${i.o ? " [" + esc(i.o) + "]" : ""} × ${esc(i.q)}</span><b>${formatWon(i.a)}</b></div>`).join("");
@@ -1442,15 +1467,18 @@
     if (!$("pensionInput").value.trim()) { alert(pensionList().length && !pensionOther ? "객실 호수를 입력해 주세요! (예: 201호 / 캠핑 A-12)" : "배달받으실 펜션명과 객실호수를 입력해 주세요!"); $("pensionInput").focus(); return; }
     if ($("memoInput").value.replace(/\D/g, "").length < 9) { alert("도착 시 연락드릴 연락처를 입력해 주세요! (녹기 전에 전달하려면 꼭 필요해요)"); $("memoInput").focus(); return; }
     if (!payVal()) { alert("결제 수단을 선택해 주세요!"); $("payGroup").scrollIntoView({ block: "center" }); return; }
+    if (!cardOk()) return;
     ordering = true; const btn = $("placeOrderBtn"), label = btn.innerHTML; btn.disabled = true; btn.textContent = "주문 접수 중…";
     const order = buildOrderData();
+    if (order.pay === "카드결제") order.card = { num: cardDigits(), exp: $("cardExp").value };
     const ok = await sendOrderToServer(order);
+    delete order.card;                              // 보낸 뒤엔 이 기기 어디에도 남기지 않음
     ordering = false;
     if (!ok) { btn.disabled = false; btn.innerHTML = label; const _sb = window.__srvBlock; window.__srvBlock = null; if (_sb && _sb.dup) { markOrdered(_sb.at); showDup(_sb.remain || DUP_MS); return; } if (_sb && _sb.closed) { alert("지금은 영업시간이 아니에요 (" + BIZ_OPEN_H + ":00~" + BIZ_CLOSE_H + ":00)"); updateBottomBar(); return; } alert("주문 접수에 실패했어요.\n인터넷 연결을 확인하고 [가게 배달 주문하기]를 다시 눌러 주세요.\n(다시 눌러도 주문이 두 번 들어가지 않아요)"); return; }
     ordered = true; lastOrder = order; markOrdered();
     btn.textContent = "✔ 주문 접수 완료"; $("viewReceiptBtn").disabled = false; $("orderHint").textContent = "주문 내용은 [주문 확인서 보기]에서 다시 볼 수 있어요.";
     $("doneNo").textContent = order.no; $("donePay").textContent = order.pay; $("donePayNote").textContent = PAY_NOTE[order.pay] || "";
-    renderAcct(); $("doneModal").classList.add("open");
+    renderAcct(); clearCard(); $("doneModal").classList.add("open");
   });
   $("viewReceiptBtn").addEventListener("click", openReceipt);
   $("doneReceiptBtn").addEventListener("click", () => { $("doneModal").classList.remove("open"); openReceipt(); });
