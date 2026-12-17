@@ -715,7 +715,7 @@
       <div><h1><span class="c1">과</span><span class="c2">빙</span><span class="c3">당</span></h1><div class="brand-sub">과일 빙수 당충전 · 가평 펜션·캠핑장 배달</div></div></div>
   </div>
   <div class="notice-bar">⏰ 운영시간 <strong>10:00 ~ 23:00</strong><br>최소 주문 <span class="tmin">16,900원</span> · 배달비는 펜션·캠핑장마다 달라요</div>
-  <div class="notice-bar hours" id="hoursBar" hidden="">지금은 운영시간이 아니에요 (10:00~23:00). 주문 확인이 늦어질 수 있어요.</div>
+  <div class="notice-bar hours" id="hoursBar" hidden="">지금은 운영시간이 아니에요 (10:00~23:00).</div>
   <div class="notice-bar live" id="liveNotice" hidden=""></div>
   <div class="notice-bar tobacco">🪪 주류는 <strong>미성년자 판매 불가 · 수령 시 신분증 확인</strong></div>
 </header>
@@ -1199,7 +1199,7 @@
       : fee === null ? (pensionList().length && !pensionSel && !pensionOther ? `🛵 장바구니에서 펜션을 고르면 배달비가 계산돼요${discNote}` : (discount ? `🎉 교차할인 -${formatWon(discount)} 적용 중` : "")) : fee === 0 ? `🎉 배달비 무료${discNote} · 최종 ${formatWon(sum)}` : `배달비 ${formatWon(fee)}${discNote} · 최종 ${formatWon(sum + fee)}` + (S.freeOver ? ` · ${formatWon(S.freeOver - sum)} 더 담으면 무료!` : "");
     const _closed = isClosedNow();
     $("openOrderBtn").disabled = _closed || cnt === 0 || !!below;
-    $("openOrderBtn").textContent = _closed ? "영업시간이 아닙니다" : "주문서 확인 및 주문하기";
+    $("openOrderBtn").textContent = _closed ? (MANUAL_CLOSED ? "지금은 주문을 받지 않아요" : "영업시간이 아닙니다") : "주문서 확인 및 주문하기";
   }
   function refresh() { renderNotice(); renderTabs(); renderProducts(); updateBottomBar(); renderPensionUI(); if (cartReady) saveCart(); }
 
@@ -1461,7 +1461,7 @@
   }
   $("placeOrderBtn").addEventListener("click", async () => {
     if (ordering || ordered) return;
-    if (isClosedNow()) { alert("지금은 영업시간이 아니에요 (" + BIZ_OPEN_H + ":00~" + BIZ_CLOSE_H + ":00)"); updateBottomBar(); return; }
+    if (isClosedNow()) { alert(closedMsg_()); updateBottomBar(); return; }
     { const _r = dupRemainMs(); if (_r > 0) { showDup(_r); return; } }
     if (!meetsMinimumOrder()) return;
     if (pensionList().length && !pensionSel && !pensionOther) { alert("배달받으실 펜션을 선택해 주세요!"); openPensionPicker(); return; }
@@ -1475,7 +1475,7 @@
     const ok = await sendOrderToServer(order);
     delete order.card;                              // 보낸 뒤엔 이 기기 어디에도 남기지 않음
     ordering = false;
-    if (!ok) { btn.disabled = false; btn.innerHTML = label; const _sb = window.__srvBlock; window.__srvBlock = null; if (_sb && _sb.dup) { markOrdered(_sb.at); showDup(_sb.remain || DUP_MS); return; } if (_sb && _sb.closed) { alert("지금은 영업시간이 아니에요 (" + BIZ_OPEN_H + ":00~" + BIZ_CLOSE_H + ":00)"); updateBottomBar(); return; } alert("주문 접수에 실패했어요.\n인터넷 연결을 확인하고 [가게 배달 주문하기]를 다시 눌러 주세요.\n(다시 눌러도 주문이 두 번 들어가지 않아요)"); return; }
+    if (!ok) { btn.disabled = false; btn.innerHTML = label; const _sb = window.__srvBlock; window.__srvBlock = null; if (_sb && _sb.dup) { markOrdered(_sb.at); showDup(_sb.remain || DUP_MS); return; } if (_sb && _sb.closed) { alert(closedMsg_()); updateBottomBar(); return; } alert("주문 접수에 실패했어요.\n인터넷 연결을 확인하고 [가게 배달 주문하기]를 다시 눌러 주세요.\n(다시 눌러도 주문이 두 번 들어가지 않아요)"); return; }
     ordered = true; lastOrder = order; markOrdered();
     btn.textContent = "✔ 주문 접수 완료"; $("viewReceiptBtn").disabled = false; $("orderHint").textContent = "주문 내용은 [주문 확인서 보기]에서 다시 볼 수 있어요.";
     $("doneNo").textContent = order.no; $("donePay").textContent = order.pay; $("donePayNote").textContent = PAY_NOTE[order.pay] || "";
@@ -2091,7 +2091,8 @@
   // ===== 영업시간 / 10분 중복 주문 차단 (추가) =====
   var BIZ_OPEN_H = 10, BIZ_CLOSE_H = 23, DUP_MS = 10 * 60 * 1000, DUP_KEY = "gbd_lastOrderAt";
   function kstHour() { return Math.floor((Date.now() / 3600000 + 9) % 24); }
-  function isClosedNow() { var h = kstHour(); return h < BIZ_OPEN_H || h >= BIZ_CLOSE_H; }
+  var MANUAL_CLOSED = false;   // 접수 화면에서 [임시 마감] 눌렀는지 (서버에서 1분마다 확인)
+  function isClosedNow() { var h = kstHour(); return h < BIZ_OPEN_H || h >= BIZ_CLOSE_H || MANUAL_CLOSED; }
   function dupRemainMs() { try { var t = +localStorage.getItem(DUP_KEY) || 0; return Math.max(0, t + DUP_MS - Date.now()); } catch (e) { return 0; } }
   function markOrdered(t) { try { localStorage.setItem(DUP_KEY, String(t || Date.now())); } catch (e) {} }
   function showDup(ms) {
@@ -2101,6 +2102,28 @@
   }
   $("dupCloseBtn").addEventListener("click", () => $("dupModal").classList.remove("open"));
   setInterval(() => { try { updateBottomBar(); } catch (e) {} }, 30000);
+
+  // ===== 임시 마감 / 영업시간 밖 안내창 (들어오자마자 · [메뉴만 구경하기]로 닫으면 구경만, 주문은 계속 막힘) =====
+  var CLOSED_SHOWN = "";
+  function closedMsg_() { return MANUAL_CLOSED ? "지금은 주문을 받지 않아요.\n부득이한 사정으로 잠시 영업을 쉬고 있어요." : "지금은 영업시간이 아니에요 (" + BIZ_OPEN_H + ":00~" + BIZ_CLOSE_H + ":00)"; }
+  function showClosedModal_() {
+    var kind = MANUAL_CLOSED ? "manual" : (isClosedNow() ? "hours" : ""), m = document.getElementById("closedModal");
+    if (!kind) { if (m) m.remove(); CLOSED_SHOWN = ""; return; }
+    if (CLOSED_SHOWN === kind) return;
+    CLOSED_SHOWN = kind; if (m) m.remove();
+    var t = kind === "manual" ? ["지금은 주문을 받지 않아요", "부득이한 사정으로 잠시 영업을 쉬고 있어요.<br>이용에 불편을 드려 죄송합니다."] : ["지금은 영업시간이 아니에요", "이용에 불편을 드려 죄송합니다."];
+    m = document.createElement("div"); m.id = "closedModal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    m.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:24px";
+    m.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;color:#222;box-shadow:0 10px 30px rgba(0,0,0,.25)"><div style="font-size:34px">🔒</div><div style="font-size:18px;font-weight:800;margin:8px 0">' + t[0] + '</div><div style="font-size:14px;line-height:1.6;color:#555">' + t[1] + '</div><div style="font-size:13px;color:#888;margin-top:10px">운영시간 ' + BIZ_OPEN_H + ':00 ~ ' + BIZ_CLOSE_H + ':00</div><button type="button" id="closedBrowse" style="margin-top:16px;width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;background:#fff;font-size:15px;font-weight:700;color:#333">메뉴만 구경하기</button></div>';
+    document.body.appendChild(m);
+    document.getElementById("closedBrowse").addEventListener("click", function () { m.remove(); });
+  }
+  async function checkClosed_() {
+    if (API_URL) { try { var r = await fetch(API_URL + (API_URL.indexOf("?") >= 0 ? "&" : "?") + "q=status", { cache: "no-store" }); var j = await r.json(); MANUAL_CLOSED = !!j.closed; } catch (e) {} }
+    try { updateBottomBar(); } catch (e) {}
+    showClosedModal_();
+  }
+  checkClosed_(); setInterval(checkClosed_, 60000);
   // 초기 렌더링
   loadCart(); cartReady = true;
   refresh();
