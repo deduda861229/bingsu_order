@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>과빙당 눈꽃빙수 배달 주문</title>
   <style>
     :root {
@@ -307,8 +307,8 @@
       flex-shrink: 0;
     }
     .qty-btn {
-      width: 32px;
-      height: 32px;
+      width: 38px;
+      height: 38px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: #fff;
@@ -657,6 +657,11 @@
     .grp-o { display: flex; align-items: center; gap: 10px; padding: 12px 2px; border-bottom: 1px solid var(--border); font-size: 14.5px; cursor: pointer; }
     .grp-o span { flex: 1; } .grp-o.on span { font-weight: 800; }
     .grp-o input { width: 20px; height: 20px; accent-color: var(--primary); flex: none; }
+    .grp.miss { outline: 2px solid #e53935; outline-offset: 4px; border-radius: 10px; animation: grpShake .35s ease-in-out 2; }
+    .grp-miss-msg { margin-top: 6px; font-size: 13px; font-weight: 800; color: #c62828; }
+    .grp-eco { display: block; font-style: normal; font-size: 12px; font-weight: 700; color: #2e7d32; }
+    @keyframes grpShake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+    @media (prefers-reduced-motion: reduce) { .grp.miss { animation: none; } }
     .grp-hot { display: block; font-style: normal; font-size: 11px; font-weight: 800; color: var(--accent); }
     .grp-foot { display: flex; gap: 10px; align-items: center; position: sticky; bottom: 0; background: #fff; padding: 12px 0 4px; margin-top: 10px; }
     .grp-add { flex: 1; margin: 0; background: var(--primary); color: #fff; }
@@ -667,6 +672,10 @@
 
     /* ===== 타일형 메뉴 (카테고리 → 사이즈 → 품목) ===== */
     body.tile-ui .sticky-nav { display: none; }
+    body.tile-ui.tile-in .sticky-nav { display: block; }
+    body.tile-ui.tile-in .sticky-nav .search-wrap { display: none; }
+    /* 주문 전에는 못 누르는 '주문 확인서 보기' 버튼은 숨김 (주문 접수 뒤에만 보여요) */
+    #viewReceiptBtn:disabled { display: none; }
     .tl-title { padding: 6px 2px 2px; font-size: 19px; font-weight: 900; color: var(--text); }
     .tl-sub { padding: 0 2px 8px; font-size: 13.5px; font-weight: 700; color: var(--subtext); }
     .tl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -679,6 +688,7 @@
     .tl .tl-ov { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 11px 8px; background: linear-gradient(#0000, #000a); font-weight: 900; font-size: 17px; line-height: 1.15; word-break: keep-all; }
     .tl .tl-ov small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; opacity: .92; }
     .tl-grid.sizes .tl-ov { font-size: 23px; padding-top: 30px; }
+    .tl .tl-ov .tl-from { display: inline-block; margin-top: 5px; font-size: 13.5px; font-weight: 800; background: #fff; color: var(--primary); border-radius: 99px; padding: 2px 9px; opacity: 1; }
     .tl .tl-liq { display: inline-flex; align-items: center; gap: 6px; }
     .tl .tl-liq img { height: 24px; width: 24px; border-radius: 50%; display: block; }
     .tl-head { display: flex; align-items: center; gap: 8px; padding: 2px 0 10px; }
@@ -1201,7 +1211,7 @@
     $("openOrderBtn").disabled = _closed || cnt === 0 || !!below;
     $("openOrderBtn").textContent = _closed ? (MANUAL_CLOSED ? "지금은 주문을 받지 않아요" : "영업시간이 아닙니다") : "주문서 확인 및 주문하기";
   }
-  function refresh() { renderNotice(); renderTabs(); renderProducts(); updateBottomBar(); renderPensionUI(); if (cartReady) saveCart(); }
+  function refresh() { document.body.classList.toggle("tile-in", !tileHome); renderNotice(); renderTabs(); renderProducts(); updateBottomBar(); renderPensionUI(); if (cartReady) saveCart(); }
 
   // ===== 맛/옵션 선택창 =====
   let optId = null, tmp = {};
@@ -1249,6 +1259,7 @@
     activeCat = expandedCat;
     expandedSubs = new Set();
     categoryMenuOpen = false;
+    tileHome = false; sizeSel = "";
     try { sessionStorage.setItem("gbdLastCategory", expandedCat); } catch (e) {}
     searchQuery = ""; $("searchInput").value = "";
     refresh();
@@ -1483,7 +1494,7 @@
   });
   $("viewReceiptBtn").addEventListener("click", openReceipt);
   $("doneReceiptBtn").addEventListener("click", () => { $("doneModal").classList.remove("open"); openReceipt(); });
-  $("doneCloseBtn").addEventListener("click", () => $("doneModal").classList.remove("open"));
+  $("doneCloseBtn").addEventListener("click", () => { $("doneModal").classList.remove("open"); $("closeModalBtn").click(); });
   const closeReceipt = () => $("receiptModal").classList.remove("open");
   $("closeReceiptBtn").addEventListener("click", closeReceipt); $("receiptOkBtn").addEventListener("click", closeReceipt);
   $("closeModalBtn").addEventListener("click", () => { if (ordered) resetAfterOrder(); });
@@ -2027,7 +2038,9 @@
   function renderSizeTiles(subs) {
     const tiles = subs.map(sub => {
       const sp = sizeParts(sub);
-      return `<button type="button" class="tl" data-tile-size="${esc(sub)}"><span class="tl-emo">${CAT_ICON[expandedCat] || "🍽️"}</span>${imgTag("tl-ph", "size", [sp.name, sub])}<span class="tl-ov">${esc(sp.name)}${sp.detail ? `<small>${esc(sp.detail)}</small>` : ""}</span></button>`;
+      const prices = PRODUCTS.filter(p => p.cat === expandedCat && p.sub === sub).map(p => toNumber(p.price)).filter(n => n > 0);
+      const from = prices.length ? `<small class="tl-from">${formatWon(Math.min(...prices))}부터</small>` : "";   // 품목마다 가격이 달라서 가장 싼 가격 + '부터'
+      return `<button type="button" class="tl" data-tile-size="${esc(sub)}"><span class="tl-emo">${CAT_ICON[expandedCat] || "🍽️"}</span>${imgTag("tl-ph", "size", [sp.name, sub])}<span class="tl-ov">${esc(sp.name)}${sp.detail ? `<small>${esc(sp.detail)}</small>` : ""}${from}</span></button>`;
     }).join("");
     $("productList").className = "container";
     $("productList").innerHTML = `<div class="tl-head"><button type="button" class="tl-back" data-tile-back aria-label="뒤로">‹</button><span class="tl-head-t">${CAT_ICON[expandedCat] ? CAT_ICON[expandedCat] + " " : ""}${esc(catTitle(expandedCat))}</span></div><div class="tl-sub">사이즈를 골라 주세요</div><div class="tl-grid sizes">${tiles}</div>`;
@@ -2056,12 +2069,12 @@
     i1: [SPN(4, 1)], i2: [SPN(4, 1)], s1: [{ t: "마시멜로 꼬치 추가", req: 0, max: 1, opts: [{ n: "마시멜로 꼬치 2개", a: 300, hot: 1 }, { n: "마시멜로 꼬치 4개", a: 600 }, { n: "마시멜로 꼬치 6개", a: 900 }, { n: "마시멜로 꼬치 8개", a: 1200 }] }] };
   const gFlat = id => Object.fromEntries(GROUPS[id].flatMap(g => g.opts.map(o => [o.n, o.a])));
   const gExtra = (id, key) => { const m = gFlat(id); return String(key).split(/ \/ |, /).reduce((s, n) => s + (m[n] || 0), 0); };
-  let gId = null, gSel = [], gQty = 1;
-  function openGrp(id) { gId = id; gQty = 1; gSel = GROUPS[id].map(() => new Set()); renderGrp(); $("grpModal").classList.add("open"); }
+  let gId = null, gSel = [], gQty = 1, gMiss = -1;   // gMiss: 안 고르고 담기를 누른 필수 칸 번호
+  function openGrp(id) { gId = id; gQty = 1; gMiss = -1; gSel = GROUPS[id].map(() => new Set()); renderGrp(); $("grpModal").classList.add("open"); }
   const gKey = () => GROUPS[gId].map((g, i) => [...gSel[i]].join(", ")).filter(Boolean).join(" / ");
   function renderGrp() {
     const p = findP(gId), gs = GROUPS[gId], unit = toNumber(p.price) + gExtra(gId, gKey());
-    $("grpBody").innerHTML = `<div class="modal-header"><h2>${esc(p.name)}</h2><button class="close-btn" data-g="close">×</button></div><p class="guide-text" style="text-align:left">${esc(p.note || "")} · 기본 ${formatWon(p.price)}</p>` + gs.map((g, i) => `<div class="grp"><div class="grp-h"><b>${esc(g.t)}</b><span class="grp-b ${g.req ? "req" : ""}">${g.req ? "필수" : "선택"}</span></div>${g.max > 1 ? `<div class="grp-s">최대 ${g.max}개 선택</div>` : ""}` + g.opts.map((o, j) => `<label class="grp-o ${gSel[i].has(o.n) ? "on" : ""}"><input type="${g.max === 1 ? "radio" : "checkbox"}" name="g${i}" data-g="pick" data-i="${i}" data-j="${j}" ${gSel[i].has(o.n) ? "checked" : ""}><span>${esc(o.n)}${o.hot ? '<em class="grp-hot">많이 팔렸어요</em>' : ""}</span><b>${o.a ? "+" + formatWon(o.a) : ""}</b></label>`).join("") + `</div>`).join("") + `<div class="grp-foot"><div class="qty-box"><button class="qty-btn" data-g="q" data-d="-1">-</button><span class="qty-num">${gQty}</span><button class="qty-btn plus" data-g="q" data-d="1">+</button></div><button class="btn-kakao grp-add" data-g="add">${formatWon(unit * gQty)} 담기</button></div>`;
+    $("grpBody").innerHTML = `<div class="modal-header"><h2>${esc(p.name)}</h2><button class="close-btn" data-g="close">×</button></div><p class="guide-text" style="text-align:left">${esc(p.note || "")} · 기본 ${formatWon(p.price)}</p>` + gs.map((g, i) => `<div class="grp${gMiss === i ? " miss" : ""}"><div class="grp-h"><b>${esc(g.t)}</b><span class="grp-b ${g.req ? "req" : ""}">${g.req ? "필수" : "선택"}</span></div>${gMiss === i ? `<div class="grp-miss-msg">👇 ${esc(g.t)} 개수를 골라 주세요</div>` : ""}${g.max > 1 ? `<div class="grp-s">최대 ${g.max}개 선택</div>` : ""}` + g.opts.map((o, j) => `<label class="grp-o ${gSel[i].has(o.n) ? "on" : ""}"><input type="${g.max === 1 ? "radio" : "checkbox"}" name="g${i}" data-g="pick" data-i="${i}" data-j="${j}" ${gSel[i].has(o.n) ? "checked" : ""}><span>${esc(o.n)}${/숟가락 X$/.test(o.n) ? '<em class="grp-eco">🌱 펜션 숟가락 쓸게요</em>' : ""}${o.hot ? '<em class="grp-hot">많이 팔렸어요</em>' : ""}</span><b>${o.a ? "+" + formatWon(o.a) : ""}</b></label>`).join("") + `</div>`).join("") + `<div class="grp-foot"><div class="qty-box"><button class="qty-btn" data-g="q" data-d="-1">-</button><span class="qty-num">${gQty}</span><button class="qty-btn plus" data-g="q" data-d="1">+</button></div><button class="btn-kakao grp-add" data-g="add">${formatWon(unit * gQty)} 담기</button></div>`;
   }
   $("grpModal").addEventListener("click", e => {
     if (e.target === $("grpModal")) return $("grpModal").classList.remove("open");
@@ -2070,7 +2083,7 @@
     if (a === "q") { gQty = Math.max(1, gQty + Number(b.dataset.d)); return renderGrp(); }
     if (a === "add") {
       const gs = GROUPS[gId];
-      for (let i = 0; i < gs.length; i++) if (gs[i].req && !gSel[i].size) { alert(gs[i].t + " 개수를 선택해 주세요."); return; }
+      for (let i = 0; i < gs.length; i++) if (gs[i].req && !gSel[i].size) { gMiss = i; renderGrp(); const el = $("grpBody").querySelectorAll(".grp")[i]; if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
       const key = gKey(); setQty(gId, key, ((cart[gId] || {})[key] || 0) + gQty);
       $("grpModal").classList.remove("open"); refresh();
     }
@@ -2078,6 +2091,7 @@
   $("grpModal").addEventListener("change", e => {
     const b = e.target.closest('[data-g="pick"]'); if (!b) return;
     const i = +b.dataset.i, g = GROUPS[gId][i], n = g.opts[+b.dataset.j].n, s = gSel[i];
+    if (gMiss === i) gMiss = -1;
     if (g.max === 1) { s.clear(); s.add(n); } else if (s.has(n)) s.delete(n); else if (s.size >= g.max) alert("최대 " + g.max + "개까지 고를 수 있어요."); else s.add(n);
     renderGrp();
   });
