@@ -930,7 +930,7 @@
     {"id":"c2","cat":"케이크","sub":"케이크","name":"하겐다즈 딸기초콜릿 아이스크림 케이크","price":49000,"note":"생일초 포함"},
     {"id":"i1","cat":"아이스크림","sub":"아이스크림","name":"요구르트 샤베트","price":8900,"note":"어린시절 얼려먹던 추억의 맛"},
     {"id":"i2","cat":"아이스크림","sub":"아이스크림","name":"파인애플 샤베트","price":8900,"note":"새콤달콤 상큼한 파인애플향"},
-    {"id":"i3","cat":"아이스크림","sub":"아이스크림","name":"액설런트","price":11900,"note":"프리미엄 아이스크림"},
+    {"id":"i3","cat":"아이스크림","sub":"아이스크림","name":"엑설런트","price":11900,"note":"프리미엄 아이스크림"},
     {"id":"i4","cat":"아이스크림","sub":"아이스크림","name":"투게더 바닐라","price":10900,"note":"프리미엄 아이스크림"},
     {"id":"i5","cat":"아이스크림","sub":"아이스크림","name":"쿠앤크 그라시아","price":10900,"note":"프리미엄 아이스크림"},
     {"id":"i6","cat":"아이스크림","sub":"아이스크림","name":"구구크러스트","price":8900,"note":"프리미엄 아이스크림"},
@@ -1855,7 +1855,9 @@
   // 2026-12-22 좌측(◀)·우측(▶)을 서로 바꿈. 서버에 저장된 예전 방향은 표시(zv:2)가 없으면 읽을 때 한 번만 뒤집어요. (관리자 저장 때 zv:2가 같이 저장됨)
   const fixZones = s => !s || s.zv === 2 ? (s || {}) : { ...s, zv: 2, ...(Array.isArray(s.zones) ? { zones: s.zones.map(z => ({ ...z, d: z.d === "◀" ? "▶" : z.d === "▶" ? "◀" : z.d })) } : {}) };
   const fixPens = s => !Array.isArray(s.pensions) || s.pensions.some(x => x.n === "하릅 펜션") ? s : { ...s, pensions: s.pensions.map(x => x.n === "하름 펜션" ? { ...x, n: "하릅 펜션" } : x) };
-  function applyServer(d) { PRODUCTS = d.products; Object.keys(cart).forEach(id => { if (!findP(id)) delete cart[id]; }); SETTINGS = { ...DEFAULT_SETTINGS, ...fixPens(fixZones(d.settings)), minOrder: Math.max(MIN_ORDER_AMOUNT, Number(d.settings?.minOrder) || 0) }; refresh(); }
+  // 서버 품목표에 남아 있는 오타 이름을 바로잡아요 (사진도 이 이름으로 찾아요)
+  const fixNames = l => l.map(p => String(p.name || "").trim() === "액설런트" ? { ...p, name: "엑설런트" } : p);
+  function applyServer(d) { PRODUCTS = fixNames(d.products); Object.keys(cart).forEach(id => { if (!findP(id)) delete cart[id]; }); SETTINGS = { ...DEFAULT_SETTINGS, ...fixPens(fixZones(d.settings)), minOrder: Math.max(MIN_ORDER_AMOUNT, Number(d.settings?.minOrder) || 0) }; refresh(); }
   async function loadServer() {
     if (!API_URL) return "off";
     try { const c = JSON.parse(localStorage.getItem(SV_KEY) || "null"); if (c && c.u === API_URL && c.products) applyServer(c); } catch (e) {}
