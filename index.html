@@ -923,11 +923,11 @@
     {"id":"f3","cat":"눈꽃빙수","sub":"패밀리 사이즈 · 3~4인 · 1900ml","name":"세가지 과일 눈꽃빙수 (L)","price":22900,"note":"딸기·망고·블루베리 우유눈꽃"},
     {"id":"f4","cat":"눈꽃빙수","sub":"패밀리 사이즈 · 3~4인 · 1900ml","name":"초코 치즈케이크 눈꽃빙수 (L)","price":22900,"note":"초코·치즈케이크·바삭한 크런치"},
     {"id":"f5","cat":"눈꽃빙수","sub":"패밀리 사이즈 · 3~4인 · 1900ml","name":"망고 치즈케이크 눈꽃빙수 (L)","price":22900,"note":"망고·치즈·크런치 · 락토프리 우유얼음"},
-    {"id":"f6","cat":"눈꽃빙수","sub":"패밀리 사이즈 · 3~4인 · 1900ml","name":"전통팥 눈꽃빙수 (L)","price":21900,"note":"콩고물·팥·찹쌀떡·가평 명산 잣"},
+    {"id":"f6","cat":"눈꽃빙수","sub":"패밀리 사이즈 · 3~4인 · 1900ml","name":"전통팥 눈꽃빙수 (L)","price":21900,"note":"콩고물·팥·찹쌀떡·아몬드"},
     {"id":"k3","cat":"눈꽃빙수","sub":"커플 사이즈 · 2~3인 · 1200ml","name":"세가지 과일 눈꽃빙수 (S)","price":17900,"note":"인기 1위 · 딸기·망고·블루베리"},
     {"id":"k4","cat":"눈꽃빙수","sub":"커플 사이즈 · 2~3인 · 1200ml","name":"초코 치즈케이크 눈꽃빙수 (S)","price":17900,"note":"인기 4위 · 초코·치즈케이크·크런치"},
     {"id":"k5","cat":"눈꽃빙수","sub":"커플 사이즈 · 2~3인 · 1200ml","name":"망고 치즈케이크 눈꽃빙수 (S)","price":17900,"note":"인기 3위 · 망고·치즈·크런치"},
-    {"id":"k6","cat":"눈꽃빙수","sub":"커플 사이즈 · 2~3인 · 1200ml","name":"전통팥 눈꽃빙수 (S)","price":16900,"note":"콩고물·팥·찹쌀떡·가평 명산 잣"},
+    {"id":"k6","cat":"눈꽃빙수","sub":"커플 사이즈 · 2~3인 · 1200ml","name":"전통팥 눈꽃빙수 (S)","price":16900,"note":"콩고물·팥·찹쌀떡·아몬드"},
     {"id":"c1","cat":"케이크","sub":"케이크","name":"하겐다즈 초코바닐라 아이스크림 케이크","price":49000,"note":"생일초 포함"},
     {"id":"c2","cat":"케이크","sub":"케이크","name":"하겐다즈 딸기초콜릿 아이스크림 케이크","price":49000,"note":"생일초 포함"},
     {"id":"i1","cat":"아이스크림","sub":"아이스크림","name":"요구르트 샤베트","price":8900,"note":"어린시절 얼려먹던 추억의 맛"},
@@ -1858,8 +1858,8 @@
   // 2026-12-22 좌측(◀)·우측(▶)을 서로 바꿈. 서버에 저장된 예전 방향은 표시(zv:2)가 없으면 읽을 때 한 번만 뒤집어요. (관리자 저장 때 zv:2가 같이 저장됨)
   const fixZones = s => !s || s.zv === 2 ? (s || {}) : { ...s, zv: 2, ...(Array.isArray(s.zones) ? { zones: s.zones.map(z => ({ ...z, d: z.d === "◀" ? "▶" : z.d === "▶" ? "◀" : z.d })) } : {}) };
   const fixPens = s => !Array.isArray(s.pensions) || s.pensions.some(x => x.n === "하릅 펜션") ? s : { ...s, pensions: s.pensions.map(x => x.n === "하름 펜션" ? { ...x, n: "하릅 펜션" } : x) };
-  // 서버 품목표에 남아 있는 오타 이름을 바로잡아요 (사진도 이 이름으로 찾아요)
-  const fixNames = l => l.map(p => String(p.name || "").trim() === "액설런트" ? { ...p, name: "엑설런트" } : p);
+  // 서버 품목표에 남아 있는 오타 이름과 옛 재료(전통팥 잣→아몬드, 2026-12-31)를 바로잡아요 (사진도 이 이름으로 찾아요)
+  const fixNames = l => l.map(p => String(p.name || "").trim() === "액설런트" ? { ...p, name: "엑설런트" } : String(p.note || "").includes("가평 명산 잣") ? { ...p, note: p.note.replace("가평 명산 잣", "아몬드") } : p);
   function applyServer(d) { PRODUCTS = fixNames(d.products); Object.keys(cart).forEach(id => { if (!findP(id)) delete cart[id]; }); SETTINGS = { ...DEFAULT_SETTINGS, ...fixPens(fixZones(d.settings)), minOrder: Math.max(MIN_ORDER_AMOUNT, Number(d.settings?.minOrder) || 0) }; refresh(); }
   async function loadServer() {
     if (!API_URL) return "off";
