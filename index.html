@@ -922,7 +922,6 @@
 <div class="modal-backdrop" id="grpModal"><div class="modal" id="grpBody"></div></div>
 
 <script id="mainScript">
-  const ADMIN_PIN_HASH = "yjg23l"; // 관리자 PIN (해시값)
   const MIN_ORDER_AMOUNT = 16900;
   const IMG_PLACEHOLDER = 0; // 최소 주문금액 기본값
 
@@ -1650,15 +1649,20 @@
   // ===== 숨겨진 관리자 모드 =====
   // 진입: 상단 [7-ELEVEN] 로고/제목을 3초 안에 5번 연속 터치 → PIN 입력
   let taps = [];
-  $("brand").addEventListener("click", () => {
+  $("brand").addEventListener("click", async () => {
     const now = Date.now(); taps = taps.filter(t => now - t < 3000); taps.push(now);
     if (taps.length < 5) return;
     taps = [];
     if (isAdmin) return exitAdmin();
     const pin = prompt("관리자 PIN을 입력하세요");
     if (pin === null) return;
-    if (hash(pin) !== ADMIN_PIN_HASH) return alert("PIN이 맞지 않습니다.");
-    adminPin = pin; isAdmin = true; document.body.classList.add("admin"); showAdminBar(); refresh();
+    // PIN은 서버만 확인해요 (이 페이지에는 PIN 힌트가 없어요)
+    let ck = null;
+    try { ck = await (await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "check", pin: pin.trim() }) })).json(); } catch (e) {}
+    if (!ck) return alert("서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.");
+    if (!ck.ok) return alert("PIN이 맞지 않습니다.");
+    if (isAdmin) return;
+    adminPin = pin.trim(); isAdmin = true; document.body.classList.add("admin"); showAdminBar(); refresh();
   });
   function exitAdmin() {
     moveId = null; if ($("moveBar")) $("moveBar").remove();
